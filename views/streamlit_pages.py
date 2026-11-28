@@ -5,13 +5,15 @@ import unicodedata
 
 import streamlit as st
 
-from controllers.campus_controller import alternar_favorito, favoritos_do_usuario
+from controllers.campus_controller import alternar_favorito, favoritos_do_usuario, reservas_enriquecidas
+from controllers.dashboard_controller import acessos_por_dia, reservas_por_semana, top_salas_reservadas
 from controllers.qr_auth_controller import create_login_token, gerar_qr_png, url_para_qr
 from controllers.user_controller import update_profile
-from models.db_manager import PROJECT_DIR, get_data
+from models.db_manager import PROJECT_DIR, get_data, listar_acessos
 from utils.permissoes import pode_agir_como_professor
 from utils.versao import APP_NOME
 from views.campus_metadata import categoria_da_sala
+from views.dashboard_graficos import grafico_acessos, grafico_reservas_semana, grafico_top_salas
 
 CATEGORIAS_SALA = {
     "Laboratorio": "Laboratório",
@@ -705,7 +707,7 @@ def pagina_dashboard_professor(usuario, reservas, tipo="Professor"):
         st.info("Adicione salas aos favoritos para encontrá-las rapidamente.")
 
 
-def pagina_dashboard(usuario, tipo, metricas, ranking, total_salas, total_predios):
+def pagina_dashboard(usuario, tipo, metricas, ranking, total_salas, total_predios, reservas=None):
     _navegacao(usuario, tipo)
     st.title("Visão geral do campus")
     st.write("Métricas consolidadas e ocupação das salas do UniSapiens.")
@@ -725,20 +727,57 @@ def pagina_dashboard(usuario, tipo, metricas, ranking, total_salas, total_predio
         for coluna, (rotulo, valor) in zip(colunas, indicadores[inicio:inicio + 4]):
             coluna.metric(rotulo, valor)
 
-    st.header("Ranking de ocupação")
-    if ranking:
-        for indice, item in enumerate(ranking):
-            with st.container(border=True, key=f"ocupacao-{indice}"):
-                coluna_sala, coluna_demanda = st.columns([3, 1])
-                coluna_sala.write(f"**{item['nome_sala']}** | {item['predio_nome']}")
-                coluna_sala.caption(f"Status: {item['status_sala']}")
-                coluna_demanda.metric("Reservas", item["total_reservas"])
-                coluna_demanda.badge(
-                    "Alta demanda" if item["status_cor"] == "vermelho" else "Ocupação moderada",
-                    color="red" if item["status_cor"] == "vermelho" else "green",
-                )
-    else:
-        st.info("Nenhuma sala cadastrada até o momento.")
+    if reservas is None:
+        reservas = reservas_enriquecidas()
+
+    st.header("Reserva de salas")
+
+    # Gráfico grande e principal
+    with st.container(border=True, key="dash-principal"):
+        st.subheader("Top 10 salas mais reservadas")
+        st.caption("Salas com mais reservas aprovadas.")
+        top_salas = top_salas_reservadas(ranking, 10)
+        if top_salas.empty:
+            st.info("Ainda não há reservas aprovadas para montar o ranking.")
+        else:
+            st.altair_chart(grafico_top_salas(top_salas), theme="streamlit", width="stretch")
+
+    # Dois gráficos menores logo abaixo
+    coluna_acessos, coluna_semanas = st.columns(2)
+    with coluna_acessos:
+        with st.container(border=True, key="dash-acessos"):
+            st.subheader("Acessos ao sistema")
+            st.caption("Logins por dia nos últimos 14 dias.")
+            acessos = acessos_por_dia(listar_acessos(14), dias=14)
+            if acessos["acessos"].sum() == 0:
+                st.info("Nenhum acesso registrado nos últimos 14 dias. A contagem começa a partir dos próximos logins.")
+            else:
+                st.altair_chart(grafico_acessos(acessos), theme="streamlit", width="stretch")
+    with coluna_semanas:
+        with st.container(border=True, key="dash-semanas"):
+            st.subheader("Salas reservadas por semana")
+            st.caption("Reservas aprovadas em cada semana, de todas as semanas com reservas.")
+            por_semana = reservas_por_semana(reservas)
+            if por_semana.empty:
+                st.info("Ainda não há reservas aprovadas para comparar as semanas.")
+            else:
+                st.altair_chart(grafico_reservas_semana(por_semana), theme="streamlit", width="stretch")
+
+    # O ranking completo continua disponível, recolhido
+    with st.expander("Ranking completo de ocupação"):
+        if ranking:
+            for indice, item in enumerate(ranking):
+                with st.container(border=True, key=f"ocupacao-{indice}"):
+                    coluna_sala, coluna_demanda = st.columns([3, 1])
+                    coluna_sala.write(f"**{item['nome_sala']}** | {item['predio_nome']}")
+                    coluna_sala.caption(f"Status: {item['status_sala']}")
+                    coluna_demanda.metric("Reservas", item["total_reservas"])
+                    coluna_demanda.badge(
+                        "Alta demanda" if item["status_cor"] == "vermelho" else "Ocupação moderada",
+                        color="red" if item["status_cor"] == "vermelho" else "green",
+                    )
+        else:
+            st.info("Nenhuma sala cadastrada até o momento.")
 
     st.header("Alterações recentes")
     historico = get_data("historico_alteracoes").iloc[::-1].head(8)
