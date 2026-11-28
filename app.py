@@ -8,9 +8,11 @@ from controllers.exchange_controller import create_exchange, respond_to_exchange
 from controllers.qr_auth_controller import consume_login_token
 from controllers.reservation_controller import create_reservation, update_reservation_status
 from models.db_manager import get_data, init_db
+from utils.permissoes import pode_agir_como_professor
+from utils.versao import APP_NOME, APP_SLOGAN
 from views import admin_view, registro_view, secretario_view, streamlit_pages, teacher_view
 
-st.set_page_config(page_title="Agendamentos UniSapiens Teste para textos", page_icon="🏫", layout="wide")
+st.set_page_config(page_title=f"{APP_NOME} | {APP_SLOGAN}", page_icon="🏫", layout="wide")
 init_db()
 
 css_path = Path(__file__).resolve().parent / "style" / "style.css"
@@ -95,7 +97,7 @@ def processar_acoes():
     if not st.session_state["logged_in"]:
         return
 
-    if acao == "reservar" and st.session_state["tipo"] == "Professor":
+    if acao == "reservar" and pode_agir_como_professor(st.session_state["tipo"]):
         sala = _param("sala")
         data_txt = _param("data")
         turno = _param("turno")
@@ -122,7 +124,7 @@ def processar_acoes():
         _limpar_acao("predio", predio=predio)
         st.rerun()
 
-    if acao == "troca" and st.session_state["tipo"] == "Professor":
+    if acao == "troca" and pode_agir_como_professor(st.session_state["tipo"]):
         id_alvo = _param("id_alvo")
         id_origem = _param("id_origem")
         agendamentos = get_data("agendamentos")
@@ -141,9 +143,9 @@ def processar_acoes():
         _limpar_acao("inicio")
         st.rerun()
 
-    if acao == "responder_troca" and st.session_state["tipo"] == "Professor":
+    if acao == "responder_troca" and pode_agir_como_professor(st.session_state["tipo"]):
         resultado = respond_to_exchange(
-            _param("id"), _param("resposta"), st.session_state["usuario"]
+            _param("id"), _param("resposta"), st.session_state["usuario"], st.session_state["tipo"]
         )
         if resultado in ("aceita", "rejeitada"):
             _flash("success", "Troca atualizada com sucesso.")
@@ -188,8 +190,8 @@ if not st.session_state["logged_in"]:
     else:
         col1, col2, col3 = st.columns([1, 2, 1])
         with col2:
-            st.title("UniSapiens")
-            st.caption("Sistema de Agendamento de Salas")
+            st.title(APP_NOME)
+            st.caption(APP_SLOGAN)
             with st.form("login_form"):
                 usuario = st.text_input("Usuário")
                 senha = st.text_input("Senha", type="password")
@@ -202,7 +204,7 @@ if not st.session_state["logged_in"]:
                             _finalizar_login(credencial)
                     else:
                         st.error("Credenciais inválidas.")
-            st.caption("Cadastros disponíveis por convite | UniSapiens")
+            st.caption(f"Cadastros disponíveis por convite | {APP_NOME}")
         credencial_pendente = st.session_state.get("login_pendente")
         if credencial_pendente:
             st.warning(

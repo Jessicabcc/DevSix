@@ -1694,3 +1694,333 @@ body.bg-dark {
     border-radius: 10px !important;
     background: rgba(16, 33, 74, 0.85) !important;
 }
+
+
+/* ===== Cards de prédios (página inicial) =====
+   Sem scroll interno: o card cresce conforme o título e todos
+   os cards da mesma linha ficam com a mesma altura. */
+.stApp [data-testid="stHorizontalBlock"]:has([class*="st-key-campus-card-"]) {
+    align-items: stretch !important;
+}
+
+.stApp [data-testid="stHorizontalBlock"]:has([class*="st-key-campus-card-"]) > [data-testid="stColumn"],
+.stApp [data-testid="stHorizontalBlock"]:has([class*="st-key-campus-card-"]) > [data-testid="column"] {
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.stApp [data-testid="stColumn"]:has([class*="st-key-campus-card-"]) > div,
+.stApp [data-testid="stColumn"]:has([class*="st-key-campus-card-"]) > div > div,
+.stApp [data-testid="stColumn"]:has([class*="st-key-campus-card-"]) [data-testid="stElementContainer"],
+.stApp [data-testid="stColumn"]:has([class*="st-key-campus-card-"]) [data-testid="stLayoutWrapper"] {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+}
+
+.stApp [class*="st-key-campus-card-"] {
+    height: 100% !important;
+    min-height: 15rem;
+    max-height: none !important;
+    overflow: visible !important;
+    justify-content: space-between;
+}
+
+.stApp [class*="st-key-campus-card-"] h3 {
+    font-size: 1.45rem !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere;
+}
+
+
+
+/* ===================================================================
+   Etapa 3 - Menu lateral retrátil
+   Computador: o menu empurra o conteúdo (aberto ou só com ícones).
+   Tablet: trilho de ícones sempre visível; aberto, sobrepõe o conteúdo.
+   Celular: o menu só aparece quando aberto, por cima do conteúdo.
+   =================================================================== */
+
+:root {
+    --menu-topo: 5.5rem;
+    --menu-largura: 17rem;
+    --menu-recolhido: 4.75rem;
+}
+
+/* Botão de 3 traços: sempre no canto superior esquerdo, dentro da barra superior */
+.stApp [class*="st-key-menu_toggle"] {
+    position: fixed;
+    top: calc(var(--menu-topo) / 2 - 1.5rem);
+    left: 1rem;
+    z-index: 1003;
+    width: auto !important;
+}
+
+.stApp [class*="st-key-menu_toggle"] button {
+    width: 3rem;
+    min-height: 3rem;
+    padding: 0 !important;
+    background: rgba(59, 130, 246, 0.15) !important;
+    border: 1px solid var(--brand-border) !important;
+    border-radius: 12px !important;
+    color: #fff !important;
+}
+
+.stApp [class*="st-key-menu_toggle"] [data-testid="stMarkdownContainer"] {
+    display: none !important;
+}
+
+.stApp [class*="st-key-menu_toggle"] [data-testid="stIconMaterial"] {
+    font-size: 1.7rem !important;
+}
+
+/* Barra superior: nome do sistema + página atual (o botão fica à esquerda) */
+.stApp [class*="st-key-app-navbar"] {
+    padding-left: 5rem !important;
+}
+
+.stApp [class*="st-key-app-navbar"] > div:last-child p {
+    margin: 0;
+    color: #a9bad8 !important;
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Marcador de estado (invisível): só serve para o CSS saber se o menu está aberto */
+.stApp [data-testid="stElementContainer"]:has(.menu-estado) {
+    display: none;
+}
+
+/* Painel do menu */
+.stApp [class*="st-key-menu-lateral"] {
+    position: fixed;
+    top: var(--menu-topo);
+    left: 0;
+    bottom: 0;
+    z-index: 1002;
+    width: var(--menu-largura);
+    max-width: 85vw;
+    box-sizing: border-box;
+    padding: 1rem 0.85rem 1.25rem !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: #0a1630 !important;
+    border-right: 1px solid var(--brand-border);
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.35);
+    transition: width 0.25s ease, padding 0.25s ease;
+}
+
+.stApp [class*="st-key-menu-lateral"]:has(.menu-recolhido) {
+    width: var(--menu-recolhido);
+    padding-left: 0.7rem !important;
+    padding-right: 0.7rem !important;
+    box-shadow: none;
+}
+
+/* Usuário */
+.stApp [class*="st-key-menu-usuario"] {
+    gap: 0.6rem !important;
+    margin-bottom: 0.25rem;
+    padding: 0.55rem 0.65rem !important;
+    background: rgba(59, 130, 246, 0.08) !important;
+    border: 1px solid var(--brand-border) !important;
+    border-radius: 14px !important;
+    overflow: hidden;
+}
+
+.stApp [class*="st-key-menu-usuario"] img {
+    flex: 0 0 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.menu-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: #3b82f6;
+    color: #fff;
+    font-weight: 700;
+}
+
+.menu-usuario-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.menu-usuario-texto strong {
+    overflow: hidden;
+    color: #fff;
+    font-size: 0.85rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.menu-usuario-texto span {
+    color: #a9bad8;
+    font-size: 0.75rem;
+}
+
+.stApp [class*="st-key-menu-lateral"]:has(.menu-recolhido) [class*="st-key-menu-usuario"] {
+    justify-content: center;
+    padding: 0.4rem !important;
+}
+
+.stApp [class*="st-key-menu-lateral"]:has(.menu-recolhido) .menu-usuario-texto {
+    display: none;
+}
+
+/* Títulos dos grupos (viram uma linha fina quando o menu está recolhido) */
+.menu-grupo {
+    margin: 0.9rem 0 0.2rem;
+    padding-left: 0.4rem;
+    color: #7f93b8;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.stApp [class*="st-key-menu-lateral"]:has(.menu-recolhido) .menu-grupo {
+    height: 1px;
+    margin: 0.6rem 0.4rem;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    background: var(--brand-border);
+}
+
+/* Botões do menu */
+.stApp [class*="st-key-menu-lateral"] [data-testid^="stBaseButton-"] {
+    justify-content: flex-start !important;
+    min-height: 2.75rem;
+    text-align: left;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.stApp [class*="st-key-menu-lateral"] [data-testid="stBaseButton-secondary"] {
+    color: #b7c6e1 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+}
+
+.stApp [class*="st-key-menu-lateral"] [data-testid="stBaseButton-secondary"]:hover {
+    color: #fff !important;
+    background: rgba(59, 130, 246, 0.12) !important;
+    border-color: var(--brand-border) !important;
+}
+
+.stApp [class*="st-key-menu-lateral"] [data-testid="stBaseButton-primary"] {
+    color: #fff !important;
+    background: rgba(59, 130, 246, 0.24) !important;
+    border-color: rgba(59, 130, 246, 0.55) !important;
+}
+
+.stApp [class*="st-key-menu-lateral"] [class*="st-key-nav_logout"] [data-testid^="stBaseButton-"] {
+    color: #f87171 !important;
+}
+
+/* Recolhido: só os ícones (o texto vira dica ao passar o mouse) */
+.stApp [class*="st-key-menu-lateral"]:has(.menu-recolhido) [data-testid^="stBaseButton-"] {
+    justify-content: center !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+.stApp [class*="st-key-menu-lateral"]:has(.menu-recolhido) [data-testid^="stBaseButton-"] [data-testid="stMarkdownContainer"] {
+    display: none;
+}
+
+/* Fundo escurecido atrás do menu: clicar fora fecha (celular e tablet) */
+.stApp [class*="st-key-menu_fundo"] {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    width: auto !important;
+    height: auto !important;
+}
+
+.stApp [class*="st-key-menu_fundo"] button {
+    width: 100vw;
+    height: 100vh;
+    padding: 0 !important;
+    background: rgba(5, 12, 28, 0.55) !important;
+    border: none !important;
+    border-radius: 0 !important;
+    cursor: default;
+}
+
+.stApp [class*="st-key-menu_fundo"] [data-testid="stMarkdownContainer"] {
+    display: none !important;
+}
+
+/* O conteúdo desliza suavemente quando o menu abre ou fecha */
+.stApp [data-testid="stMain"] {
+    transition: margin-left 0.25s ease;
+}
+
+/* Computador: o menu empurra o conteúdo; sem fundo escurecido */
+@media (min-width: 1100px) {
+    .stApp:has(.menu-expandido) [data-testid="stMain"] {
+        margin-left: var(--menu-largura);
+    }
+
+    .stApp:has(.menu-recolhido) [data-testid="stMain"] {
+        margin-left: var(--menu-recolhido);
+    }
+
+    .stApp [class*="st-key-menu_fundo"] {
+        display: none !important;
+    }
+}
+
+/* Tablet: trilho de ícones sempre visível; aberto, o menu sobrepõe o conteúdo */
+@media (min-width: 641px) and (max-width: 1099px) {
+    .stApp [data-testid="stMain"] {
+        margin-left: var(--menu-recolhido);
+    }
+}
+
+/* Celular: menu só aparece aberto, por cima do conteúdo */
+@media (max-width: 640px) {
+    :root {
+        --menu-topo: 4.75rem;
+    }
+
+    .stApp [class*="st-key-menu-lateral"] {
+        width: min(85vw, var(--menu-largura));
+    }
+
+    .stApp [class*="st-key-menu-lateral"]:has(.menu-recolhido) {
+        display: none;
+    }
+
+    .stApp [class*="st-key-app-navbar"] {
+        flex-wrap: nowrap !important;
+        padding-left: 4.5rem !important;
+    }
+
+    .stApp [class*="st-key-app-navbar"] > div:first-child {
+        flex: 0 1 auto !important;
+    }
+
+    .stApp [class*="st-key-app-navbar"] > div:last-child {
+        flex: 0 1 auto !important;
+        margin-left: auto;
+    }
+}
+
+@media (max-width: 420px) {
+    .stApp [class*="st-key-app-navbar"] > div:last-child {
+        display: none;
+    }
+}
