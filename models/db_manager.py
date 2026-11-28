@@ -1,4 +1,5 @@
-from datetime import datetime
+import csv
+from datetime import datetime, timedelta
 from pathlib import Path
 import uuid
 
@@ -10,6 +11,8 @@ DB_DIR = PROJECT_DIR / "assets" / "data"
 LEGACY_DIR = DB_DIR / "legacy"
 DB_PATH = str(DB_DIR) + "/"
 SUPORTE_TI = "Suporte.ti"
+ACESSOS_PATH = DB_DIR / "acessos.csv"
+ACESSOS_COLUNAS = ["data_hora", "usuario", "tipo_usuario"]
 FILES = {
     "usuarios": DB_DIR / "usuarios.csv",
     "salas": DB_DIR / "salas.csv",
@@ -307,6 +310,41 @@ def set_user_status(nome, status):
     df = get_data('usuarios')
     df.loc[df['nome'] == nome, 'status'] = status
     save_data('usuarios', df)
+
+
+def registrar_acesso(usuario, tipo_usuario=""):
+    """Registra um login no arquivo acessos.csv acrescentando UMA linha ao final.
+
+    Não passa por save_data (que reescreve o arquivo inteiro) para não competir com
+    outras gravações. Nunca levanta erro: falhar ao registrar não pode impedir o login.
+    """
+    try:
+        DB_DIR.mkdir(parents=True, exist_ok=True)
+        arquivo_novo = not ACESSOS_PATH.exists() or ACESSOS_PATH.stat().st_size == 0
+        with open(ACESSOS_PATH, "a", newline="", encoding="utf-8") as arquivo:
+            escritor = csv.writer(arquivo)
+            if arquivo_novo:
+                escritor.writerow(ACESSOS_COLUNAS)
+            escritor.writerow([
+                datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                str(usuario or ""),
+                str(tipo_usuario or ""),
+            ])
+    except OSError:
+        pass
+
+
+def listar_acessos(dias=60):
+    """Acessos dos últimos `dias` dias (colunas: data_hora, usuario, tipo_usuario)."""
+    try:
+        acessos = pd.read_csv(ACESSOS_PATH, dtype=str, encoding="utf-8").fillna("")
+    except (FileNotFoundError, pd.errors.EmptyDataError, OSError):
+        return pd.DataFrame(columns=ACESSOS_COLUNAS)
+    for coluna in ACESSOS_COLUNAS:
+        if coluna not in acessos.columns:
+            acessos[coluna] = ""
+    inicio = (datetime.now() - timedelta(days=dias)).strftime("%Y-%m-%d 00:00:00")
+    return acessos[acessos["data_hora"] >= inicio][ACESSOS_COLUNAS].reset_index(drop=True)
 
 
 def registrar_historico(acao, detalhes, usuario="Sistema", tipo_usuario=""):

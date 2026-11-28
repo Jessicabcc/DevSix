@@ -1,4 +1,4 @@
-from models.db_manager import get_data, save_data, set_user_status
+from models.db_manager import get_data, registrar_acesso, save_data, set_user_status
 from utils.password_utils import hash_password, verify_password
 
 
@@ -30,6 +30,7 @@ def authenticate(usuario, senha):
 
 def login(usuario, tipo, email="", foto=""):
     set_user_status(usuario, "Online")
+    registrar_acesso(usuario, tipo)
     return {
         "logged_in": True,
         "usuario": usuario,

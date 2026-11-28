@@ -123,6 +123,7 @@ def render(pagina="admin"):
             ranking_ocupacao(),
             len(salas),
             len(predios),
+            reservas=reservas,
         )
         return
 
