@@ -1,7 +1,6 @@
 from utils import mensagens as txt
 from datetime import date
 from html import escape
-from pathlib import Path
 import unicodedata
 
 import streamlit as st
