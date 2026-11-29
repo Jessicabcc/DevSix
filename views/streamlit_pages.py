@@ -591,12 +591,4 @@ def pagina_dashboard(usuario, tipo, metricas, ranking, total_salas, total_predio
     else:
         st.info(txt.MSG_NENHUMA_SALA_NO_MOMENTO)
 
-    st.header("Alterações recentes")
-    historico = get_data("historico_alteracoes").iloc[::-1].head(8)
-    if historico.empty:
-        st.info(txt.MSG_NENHUMA_ALTERACAO_ESTRUTURAL)
-    else:
-        st.dataframe(
-            historico[["data_hora", "usuario", "tipo_usuario", "acao", "detalhes"]],
-            hide_index=True,
-        )
+    

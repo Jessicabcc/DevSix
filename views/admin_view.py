@@ -83,8 +83,8 @@ def render(pagina="admin"):
 def _formularios_admin(reservas_pendentes):
     usuario = st.session_state.get("usuario", "")
     tipo = st.session_state.get("tipo", "")
-    tab_contas, tab_aprovacoes, tab_sala, tab_predios, tab_relatorio, tab_gerenciar = st.tabs(
-        ["Gerar acessos", "Aprovações", "Adicionar sala", "Cadastrar prédio", "Relatório", "Gerenciar salas"],
+    tab_contas, tab_aprovacoes, tab_sala, tab_predios, tab_relatorio, tab_gerenciar, tab_historico = st.tabs(
+        ["Gerar acessos", "Aprovações", "Adicionar sala", "Cadastrar prédio", "Relatório", "Gerenciar salas","Histórico"],
         on_change="rerun",
         key="admin_forms_tabs",
     )
@@ -273,86 +273,93 @@ def _formularios_admin(reservas_pendentes):
                 icon=":material/download:",
             )
 
-        with tab_gerenciar:
-            st.subheader("Status das salas")
-            df_salas = get_data("salas") if tab_gerenciar.open else None
+    with tab_gerenciar:
+        st.subheader("Status das salas")
+        df_salas = get_data("salas") if tab_gerenciar.open else None
 
-            if df_salas is not None and not df_salas.empty:
-                predios = get_data("predios")
-                mapa_predios = dict(zip(predios["id_predio"], predios["nome"]))
+        if df_salas is not None and not df_salas.empty:
+            predios = get_data("predios")
+            mapa_predios = dict(zip(predios["id_predio"], predios["nome"]))
 
-                for _, sala in df_salas.iterrows():
-                    nome_predio = mapa_predios.get(
-                        sala["predio"],
-                        sala["predio"]
+            for _, sala in df_salas.iterrows():
+                nome_predio = mapa_predios.get(
+                    sala["predio"],
+                    sala["predio"]
+                )
+
+                col_sala, col_estado, col_acao = st.columns([4, 2, 1])
+
+                col_sala.write(
+                    f"{sala['nome_sala']} | {nome_predio}"
+                )
+
+                col_estado.write(str(sala["status"]))
+
+                if tipo == "Administrador":
+                    acao = (
+                        "desbloquear"
+                        if sala["status"] == "Bloqueada"
+                        else "bloquear"
                     )
 
-                    col_sala, col_estado, col_acao = st.columns([4, 2, 1])
-
-                    col_sala.write(
-                        f"{sala['nome_sala']} | {nome_predio}"
-                    )
-
-                    col_estado.write(str(sala["status"]))
-
-                    if tipo == "Administrador":
-                        acao = (
-                            "desbloquear"
-                            if sala["status"] == "Bloqueada"
-                            else "bloquear"
+                    if col_acao.button(
+                        "Liberar" if acao == "desbloquear" else "Bloquear",
+                        key=f"status_sala_{sala['id_sala']}",
+                    ):
+                        alterar_status_sala(
+                            sala["id_sala"],
+                            acao,
+                            usuario,
+                            tipo,
                         )
+                        st.rerun()
 
-                        if col_acao.button(
-                            "Liberar" if acao == "desbloquear" else "Bloquear",
-                            key=f"status_sala_{sala['id_sala']}",
+                    if col_acao.button(
+                        "Excluir",
+                        key=f"excluir_sala_{sala['id_sala']}",
+                        type="secondary",
+                    ):
+                        if excluir_sala(
+                            sala["id_sala"],
+                            usuario,
+                            tipo,
                         ):
-                            alterar_status_sala(
-                                sala["id_sala"],
-                                acao,
-                                usuario,
-                                tipo,
+                            st.success(
+                                txt.MSG_SALA_EXCLUIDA.format(
+                                    nome=sala["nome_sala"]
+                                )
                             )
                             st.rerun()
+                        else:
+                            st.error(
+                                txt.MSG_SALA_EXCLUSAO_FALHOU
+                            )
 
-                        if st.button(
-                            "Excluir",
-                            key=f"excluir_sala_{sala['id_sala']}",
-                            type="secondary",
-                        ):
-                            if excluir_sala(
-                                sala["id_sala"],
-                                usuario,
-                                tipo,
-                            ):
-                                st.success(
-                                    txt.MSG_SALA_EXCLUIDA.format(
-                                        nome=sala["nome_sala"]
-                                    )
-                                )
-                                st.rerun()
-                            else:
-                                st.error(
-                                    txt.MSG_SALA_EXCLUSAO_FALHOU
-                                )
+        elif tab_gerenciar.open:
+            st.info(txt.MSG_NENHUMA_SALA)
 
-            else:
-                if tab_gerenciar.open:
-                    st.info(txt.MSG_NENHUMA_SALA)
-
+    with tab_historico:
+        if tab_historico.open:
             st.subheader("Histórico de alterações")
 
-            if tab_gerenciar.open:
-                historico = get_data("historico_alteracoes")
+            historico = get_data("historico_alteracoes")
 
-                if historico.empty:
-                    st.info("Nenhuma alteração registrada.")
-                else:
-                    st.dataframe(
-                        historico.iloc[::-1],
-                        hide_index=True
-                    )
-
-
+            if historico.empty:
+                st.info("Nenhuma alteração registrada.")
+            else:
+                st.dataframe(
+                    historico.iloc[::-1][
+                        [
+                            "data_hora",
+                            "usuario",
+                            "tipo_usuario",
+                            "acao",
+                            "detalhes",
+                        ]
+                    ],
+                    hide_index=True,
+                )
+    
 def _gerar_relatorio_pdf():
     buffer = BytesIO()
     documento = SimpleDocTemplate(buffer, pagesize=landscape(A4), title="Relatório UniSapiens")
