@@ -18,7 +18,8 @@ def render(pagina="admin"):
         reservas = reservas_enriquecidas()
         salas = get_data("salas").to_dict("records")
         streamlit_pages.pagina_dashboard(
-            usuario, tipo, calcular_metricas(reservas), ranking_ocupacao(), len(salas), len(predios)
+            usuario, tipo, calcular_metricas(reservas), ranking_ocupacao(), len(salas), len(predios),
+            reservas=reservas,
         )
         return
     if pagina == "inicio":

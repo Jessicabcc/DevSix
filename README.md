@@ -234,4 +234,3 @@ python -m streamlit run app.py
 A versão da aplicação fica em `utils/versao.py` (`APP_VERSAO`) e aparece no rodapé.
 O ambiente é definido pela variável `APP_ENV` (padrão: `desenvolvimento`).
 Ao lançar uma nova versão, altere apenas `APP_VERSAO`.
-

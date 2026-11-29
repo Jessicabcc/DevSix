@@ -24,8 +24,88 @@ from controllers.qr_auth_controller import gerar_qr_png, url_para_qr
 from controllers.reservation_controller import update_reservation_status
 from controllers.user_controller import remove_user
 from models.db_manager import get_data, registrar_historico
-from views.campus_metadata import CATEGORIAS_SALA
+from views.campus_metadata import CATEGORIAS_SALA, categoria_da_sala
 from views import streamlit_pages
+from views.teacher_view import _notificacoes
+
+
+STATUS_SALA = ["Ativa", "Bloqueada"]
+_FILTROS_SALAS = {
+    "ger_filtro_busca": "",
+    "ger_filtro_predio": "Todos",
+    "ger_filtro_categoria": "Todas",
+    "ger_filtro_status": "Todos",
+}
+
+
+def _limpar_filtros_salas():
+    for chave, valor in _FILTROS_SALAS.items():
+        st.session_state[chave] = valor
+
+
+def _rotulo_categoria(chave):
+    return CATEGORIAS_SALA.get(chave, {}).get("label", chave)
+
+
+def _filtrar_salas(df_salas, mapa_predios):
+    """Mostra os filtros da aba Gerenciar salas e devolve só as salas que combinam."""
+    df_salas = df_salas.copy()
+    df_salas["_categoria"] = [
+        categoria_da_sala(linha["predio"], linha["categoria"]) for _, linha in df_salas.iterrows()
+    ]
+    df_salas["_status"] = df_salas["status"].replace("", "Ativa")
+
+    ids_predios = sorted(
+        df_salas["predio"].dropna().astype(str).unique().tolist(),
+        key=lambda chave: streamlit_pages._normalizar(mapa_predios.get(chave, chave)),
+    )
+    opcoes = {
+        "ger_filtro_predio": ["Todos"] + ids_predios,
+        "ger_filtro_categoria": ["Todas"] + list(CATEGORIAS_SALA),
+        "ger_filtro_status": ["Todos"] + STATUS_SALA,
+    }
+    for chave, lista in opcoes.items():
+        if st.session_state.get(chave, _FILTROS_SALAS[chave]) not in lista:
+            st.session_state[chave] = _FILTROS_SALAS[chave]
+
+    with st.container(border=True, key="filtros-gerenciar-salas"):
+        busca_col, predio_col = st.columns([2, 1.5])
+        busca = busca_col.text_input(
+            "Buscar sala",
+            key="ger_filtro_busca",
+            placeholder="Ex.: Laboratório de Informática 01",
+        )
+        predio = predio_col.selectbox(
+            "Prédio", opcoes["ger_filtro_predio"], key="ger_filtro_predio",
+            format_func=lambda v: "Todos os prédios" if v == "Todos" else mapa_predios.get(v, v),
+        )
+        categoria_col, status_col, limpar_col = st.columns([1.5, 1.5, 1], vertical_alignment="bottom")
+        categoria = categoria_col.selectbox(
+            "Tipo de sala", opcoes["ger_filtro_categoria"], key="ger_filtro_categoria",
+            format_func=lambda v: "Todos os tipos" if v == "Todas" else _rotulo_categoria(v),
+        )
+        status = status_col.selectbox(
+            "Status", opcoes["ger_filtro_status"], key="ger_filtro_status",
+            format_func=lambda v: "Todos os status" if v == "Todos" else v,
+        )
+        limpar_col.button(
+            "Limpar filtros",
+            key="ger_filtro_limpar",
+            icon=":material/filter_alt_off:",
+            width="stretch",
+            on_click=_limpar_filtros_salas,
+        )
+
+    termo = streamlit_pages._normalizar(busca)
+    if termo:
+        df_salas = df_salas[df_salas["nome_sala"].map(streamlit_pages._normalizar).str.contains(termo, regex=False)]
+    if predio != "Todos":
+        df_salas = df_salas[df_salas["predio"] == predio]
+    if categoria != "Todas":
+        df_salas = df_salas[df_salas["_categoria"] == categoria]
+    if status != "Todos":
+        df_salas = df_salas[df_salas["_status"] == status]
+    return df_salas
 
 
 def render(pagina="admin"):
@@ -43,6 +123,7 @@ def render(pagina="admin"):
             ranking_ocupacao(),
             len(salas),
             len(predios),
+            reservas=reservas,
         )
         return
 
@@ -62,7 +143,22 @@ def render(pagina="admin"):
         from controllers.campus_controller import salas_do_predio
         predios = listar_predios()
         nome = st.query_params.get("predio", next(iter(predios), "Campus"))
-        streamlit_pages.pagina_predio(usuario, tipo, nome, salas_do_predio(nome), pode_agendar=False)
+        streamlit_pages.pagina_predio(usuario, tipo, nome, salas_do_predio(nome), pode_agendar=True)
+        return
+
+    # Administrador e Coordenador também têm tudo o que o professor tem
+    if pagina == "reservas":
+        minhas = [r for r in reservas if r["professor"] == usuario]
+        streamlit_pages.pagina_reservas(usuario, tipo, minhas)
+        return
+
+    if pagina == "notificacoes":
+        streamlit_pages.pagina_notificacoes(usuario, tipo, _notificacoes(usuario))
+        return
+
+    if pagina == "meu_dashboard":
+        minhas = [r for r in reservas if r["professor"] == usuario]
+        streamlit_pages.pagina_dashboard_professor(usuario, reservas=minhas, tipo=tipo)
         return
 
     if pagina == "perfil":
@@ -246,13 +342,19 @@ def _formularios_admin(reservas_pendentes):
         if df_salas is not None and not df_salas.empty:
             predios = get_data("predios")
             mapa_predios = dict(zip(predios["id_predio"], predios["nome"]))
+            total_salas = len(df_salas)
+            df_salas = _filtrar_salas(df_salas, mapa_predios)
+            st.caption(f"Exibindo {len(df_salas)} de {total_salas} sala(s)")
+            if df_salas.empty:
+                st.info("Nenhuma sala corresponde aos filtros selecionados.")
             for _, sala in df_salas.iterrows():
                 nome_predio = mapa_predios.get(sala["predio"], sala["predio"])
                 col_sala, col_estado, col_acao = st.columns([4, 2, 1])
                 col_sala.write(f"{sala['nome_sala']} | {nome_predio}")
-                col_estado.write(str(sala["status"]))
+                col_sala.caption(_rotulo_categoria(sala["_categoria"]))
+                col_estado.write(str(sala["_status"]))
                 if tipo == "Administrador":
-                    acao = "desbloquear" if sala["status"] == "Bloqueada" else "bloquear"
+                    acao = "desbloquear" if sala["_status"] == "Bloqueada" else "bloquear"
                     if col_acao.button(
                         "Liberar" if acao == "desbloquear" else "Bloquear",
                         key=f"status_sala_{sala['id_sala']}",
