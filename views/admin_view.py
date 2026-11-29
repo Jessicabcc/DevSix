@@ -147,18 +147,17 @@ def render(pagina="admin"):
         return
 
     # Administrador e Coordenador também têm tudo o que o professor tem
-    if pagina == "reservas":
+    if pagina in ("reservas", "meu_dashboard"):
+        reservas = reservas_enriquecidas()
         minhas = [r for r in reservas if r["professor"] == usuario]
-        streamlit_pages.pagina_reservas(usuario, tipo, minhas)
+        if pagina == "reservas":
+            streamlit_pages.pagina_reservas(usuario, tipo, minhas)
+        else:
+            streamlit_pages.pagina_dashboard_professor(usuario, reservas=minhas, tipo=tipo)
         return
 
     if pagina == "notificacoes":
         streamlit_pages.pagina_notificacoes(usuario, tipo, _notificacoes(usuario))
-        return
-
-    if pagina == "meu_dashboard":
-        minhas = [r for r in reservas if r["professor"] == usuario]
-        streamlit_pages.pagina_dashboard_professor(usuario, reservas=minhas, tipo=tipo)
         return
 
     if pagina == "perfil":
