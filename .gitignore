@@ -1,3 +1,10 @@
 .venv
+.env
+.env.*
 key.json
 apresentacao.md
+.vs/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+utils/secrets/

@@ -2,14 +2,14 @@ from datetime import date
 from pathlib import Path
 
 import streamlit as st
-
+from utils import mensagens as txt
 from controllers.auth_controller import authenticate, login, logout as controller_logout
 from controllers.exchange_controller import create_exchange, respond_to_exchange
 from controllers.qr_auth_controller import consume_login_token
 from controllers.reservation_controller import create_reservation, update_reservation_status
 from models.db_manager import get_data, init_db
 from utils.permissoes import pode_agir_como_professor
-from utils.versao import APP_NOME, APP_SLOGAN
+from utils.versao import APP_NOME, APP_SLOGAN, texto_rodape
 from views import admin_view, registro_view, secretario_view, streamlit_pages, teacher_view
 
 st.set_page_config(page_title=f"{APP_NOME} | {APP_SLOGAN}", page_icon="🏫", layout="wide")
@@ -18,6 +18,7 @@ init_db()
 css_path = Path(__file__).resolve().parent / "style" / "style.css"
 eng_style_path = Path(__file__).resolve().parent / "style" / "eng_software_streamlit.css"
 identity_style_path = Path(__file__).resolve().parent / "style" / "identity_streamlit.css"
+# Se o CSS falhar, o app segue sem estilo.
 try:
     css = "\n".join(
         path.read_text(encoding="utf-8")
@@ -41,23 +42,21 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-if "logged_in" not in st.session_state:
-    st.session_state["logged_in"] = False
-if "usuario" not in st.session_state:
-    st.session_state["usuario"] = ""
-if "tipo" not in st.session_state:
-    st.session_state["tipo"] = ""
-if "flash" not in st.session_state:
-    st.session_state["flash"] = None
+# Teste de commit.
 
+valores_padrao = {"logged_in": False, "usuario": "", "tipo": "", "flash": None}
+for chave, valor in valores_padrao.items():
+    if chave not in st.session_state:
+        st.session_state[chave] = valor
 
+# Lê um parâmetro da URL. Se vier como lista, usa o primeiro valor.
 def _param(nome, padrao=""):
     valor = st.query_params.get(nome, padrao)
     if isinstance(valor, list):
         return valor[0] if valor else padrao
     return valor or padrao
 
-
+# Limpa a URL e define a página de destino.
 def _limpar_acao(page, **extras):
     st.query_params.clear()
     st.query_params["page"] = page
@@ -65,9 +64,11 @@ def _limpar_acao(page, **extras):
         if valor:
             st.query_params[chave] = valor
 
-
+# Guarda uma mensagem para mostrar na próxima tela.
 def _flash(tipo, mensagem):
     st.session_state["flash"] = (tipo, mensagem)
+
+if ("login_pendente" in st.session_state) and st.session_state["login_pendente"]:()
 
 def _finalizar_login(credencial):
     st.session_state.pop("login_pendente", None)
@@ -86,6 +87,7 @@ def processar_acoes():
     acao = _param("acao")
     if not acao:
         return
+    # Lê a URL e executa a ação pedida.
 
     predio = _param("predio")
 
@@ -108,6 +110,7 @@ def processar_acoes():
             _limpar_acao("predio", predio=predio)
             st.rerun()
             return
+        # Impede reservas em datas passadas.
         if data_reserva < date.today():
             _flash("error", "Não é permitido agendar salas em datas passadas.")
         elif create_reservation(
@@ -181,7 +184,7 @@ if not st.session_state["logged_in"]:
         if credencial:
             _finalizar_login(credencial)
         st.title("Acesso pelo QR Code")
-        st.error("Este QR Code expirou ou já foi utilizado. Gere outro no perfil do dispositivo conectado.")
+        st.error(txt.MSG_QR_EXPIRADO)
         if st.button("Voltar para o login", icon=":material/login:"):
             st.query_params.clear()
             st.rerun()
@@ -203,13 +206,11 @@ if not st.session_state["logged_in"]:
                         else:
                             _finalizar_login(credencial)
                     else:
-                        st.error("Credenciais inválidas.")
+                        st.error(txt.MSG_CREDENCIAIS_INVALIDAS)
             st.caption(f"Cadastros disponíveis por convite | {APP_NOME}")
         credencial_pendente = st.session_state.get("login_pendente")
         if credencial_pendente:
-            st.warning(
-                "Esta conta já aparece Online em outro acesso. Confirme sua identidade para continuar."
-            )
+            st.warning(txt.MSG_CONTA_JA_ONLINE)
             confirmar, cancelar = st.columns(2)
             if confirmar.button("Confirmar identidade e entrar", type="primary"):
                 _finalizar_login(credencial_pendente)
@@ -221,9 +222,13 @@ else:
     predio = _param("predio")
     tipo = st.session_state["tipo"]
 
+    # Cada tipo de usuário vê uma tela diferente.
     if tipo in ("Administrador", "Coordenador"):
         admin_view.render(pagina)
     elif tipo == "Secretário":
         secretario_view.render(pagina)
     else:
         teacher_view.render(pagina, predio)
+
+st.divider()
+st.caption(texto_rodape())
